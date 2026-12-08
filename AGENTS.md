@@ -289,7 +289,7 @@ ViewManager.cs（含 ViewManagerRule）   模块根
 
 当前实现的结构：
 
-- `View` 是「节点 + 绘制壳」。`View.Parent` 的 setter 按父类型推导 `ParentLayer`；`Layer`（byte）、`Depth`、`Order` 用位压缩排序。
+- `View` 是「节点 + 绘制壳」。`View.Parent` 的 setter 按父类型推导 `ParentLayer`，并拷贝 `ViewManager`：父级是 `ViewManager` 就用它，父级是 `View` 就拷贝父级的，其余清空。读取时不再查找。`Layer`（byte）、`Depth`、`Order` 用位压缩排序。
 - 视图分三支：`ViewObject`（加载物体：按类型名加载预制体）、`ViewWidget`（子级/组件：不加载，字段绑定）、`ViewContainer : ViewWidget`（容器级：能承载窗口与其他 widget）。`ViewLayer` / `ViewRoot` 都是 `ViewContainer`。
 - `ViewLayerItem : ViewObject, ViewOf<ViewLayer>`，`Form : ViewLayerItem`（有自身表现的界面）；`ViewLayerRule.TryAddView` 的约束是 `where T : ViewLayerItem`。
 - **窗口的宿主是层 `ViewLayer` 的 `ViewBranch`**（`ViewOf<ViewLayer>`，层逻辑保证同类型只有一个）；`View.Draw` 只放壳，不承载子级 widget。
@@ -311,7 +311,7 @@ ViewManager.cs（含 ViewManagerRule）   模块根
 - `CloseView` 不先看状态，直接 `await View.OnClose()`，回来 `FinishOpen`：已经是 `Close` 才从 `ViewOpenList` 摘掉并重排 `Layer`。还开着或还在加载就留在栈上。节点仍留在 `ViewDict` 和 `ViewBranch` 上。`CloseAllView` 从顶往下走 `CloseView`，不另行清栈。`ViewLayer.OnClose` 先 `await CloseAllView()`，子节点随分支释放后清空这两份记录。
 
 - `View.OnBeforeDispose` 在已打开时直接拆组件和壳，不播关闭动画，然后把窗口改回关闭。还在加载中则只改回关闭。级联回收走遍历里的 `OnBeforeDispose`，子 View 也会先关闭。
-- 冒烟：`TryAddView<FormTest>` → `Parent == ViewLayer`、`ParentLayer == ViewLayer`；`await OpenView` 后 `Draw` 是 `WorldTree.DrawCollector`、`count=1 slot=1`；`await CloseView` 后 `count=0`、`IsOpen=false`。事件发送点是 View（`OnOpen`/`OnClose`/`IsShow`/`OnBeforeDispose`）；`OnCutSelf` 清 `ParentLayer`/`Layer`（`RemoveNode` 不清 Parent）。
+- 冒烟：`TryAddView<FormTest>` → `Parent == ViewLayer`、`ParentLayer == ViewLayer`；`await OpenView` 后 `Draw` 是 `WorldTree.DrawCollector`、`count=1 slot=1`；`await CloseView` 后 `count=0`、`IsOpen=false`。事件发送点是 View（`OnOpen`/`OnClose`/`IsShow`/`OnBeforeDispose`）；`OnCutSelf` 清 `ParentLayer`/`ViewManager`/`Layer`（`RemoveNode` 不清 Parent）。
 - Unity 侧冒烟在 `HotFixUnity/Client/_Test/ViewTest.cs`，测试界面 `FormTest.cs` 与规则在 `HotFix/Client/_Test`（模块仓库不再放测试界面）：开 → 隐/显 → 关 → 重开 → Dispose，失败抛异常。已在 `InitialDomain` 的 `AddRule` 启用（每次 Play 跑），Q 键那处仍注释。
 
 剩下的问题：

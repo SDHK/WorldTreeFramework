@@ -46,8 +46,6 @@ namespace WorldTree
 	/// 视图基类：作为显示视图打开的初始数据
 	/// </summary>
 	public abstract class View : Node, IView
-		, AsComponentBranch
-		, AsChildBranch
 		, AsViewBranch
 		, ViewOf<View>
 		, AsRule<Awake>
@@ -67,6 +65,13 @@ namespace WorldTree
 		public string ViewName { get; set; }
 
 		/// <summary>
+		/// 这一次打开的取参方式。打开前写入，默认 0。
+		/// 0 表示参数已由外部写好；其它值由具体界面自己解释，框架不规定含义。
+		/// 打开期间留在字段上，OnClose 和释放前清回 0。
+		/// </summary>
+		public long OpenMode;
+
+		/// <summary>
 		/// 当前这趟的壳。由 ViewDrawOpen 写入。壳还池后 Value 为空。
 		/// </summary>
 		public NodeRef<IViewDraw> Draw;
@@ -76,12 +81,25 @@ namespace WorldTree
 		/// </summary>
 		public ViewLayer ParentLayer;
 
+		/// <summary>
+		/// 视图管理器。挂上父级时从父级拷贝，裁掉时清空。读取时不再查找。
+		/// </summary>
+		public ViewManager ViewManager;
+
 		public override INode Parent
 		{
 			get => base.Parent;
 			set
 			{
 				base.Parent = value;
+
+				// 父级是管理器（只有根会遇到）就用它，父级是视图就拷贝，其余清空。层也要带上，写在提前返回之前。
+				if (value is WorldTree.ViewManager manager)
+					ViewManager = manager;
+				else if (value is View parentView)
+					ViewManager = parentView.ViewManager;
+				else
+					ViewManager = null;
 
 				// 层永远是排序域的根，不继承宿主的层
 				if (this is ViewLayer)
@@ -250,6 +268,8 @@ namespace WorldTree
 		/// </summary>
 		public virtual async TreeTask OnClose()
 		{
+			// 写了数却没打开时，从这里清掉。节点关掉后还留在层字典里。
+			OpenMode = 0;
 			await this.TreeTaskCompleted();
 			if (ViewState == ViewState.Close) return;
 			if (IsLoad)
@@ -396,6 +416,7 @@ namespace WorldTree
 			}
 			base.OnBeforeDispose();
 			ViewName = null;
+			OpenMode = 0;
 		}
 
 		/// <summary>
@@ -404,6 +425,7 @@ namespace WorldTree
 		public override void OnCutSelf()
 		{
 			ParentLayer = null;
+			ViewManager = null;
 			Layer = 0;
 			show = true;
 			ViewState = ViewState.Close;

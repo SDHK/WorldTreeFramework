@@ -7,8 +7,7 @@ namespace WorldTree
 	/// </summary>
 	public class ViewLayer : ViewContainer
 		, ViewOf<ViewRoot>
-		, ComponentOf<View>
-		, AsComponentBranch
+		, ViewOf<View>
 		, AsRule<SubViewClose>
 		, AsRule<Awake>
 

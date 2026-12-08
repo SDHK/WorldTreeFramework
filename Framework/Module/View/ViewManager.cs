@@ -43,12 +43,23 @@ namespace WorldTree
 		}
 
 		/// <summary>
-		/// 取层。根打开时已经建好八层，这里只按层号取。
+		/// 添加总层。同一类型再加一次，返回已经有的那份。
 		/// </summary>
-		public static async TreeTask<ViewLayer> GetLayer(this ViewManager self, int layer)
+		public static async TreeTask<T> AddLayer<T>(this ViewManager self)
+			where T : ViewRootLayer
 		{
 			ViewRoot root = await self.GetRoot();
-			return root.GetLayer(layer);
+			return await root.AddLayer<T>();
+		}
+
+		/// <summary>
+		/// 按类型取已经添加的层。总层和具体层都从根上的字典取。
+		/// </summary>
+		public static async TreeTask<T> GetLayer<T>(this ViewManager self)
+			where T : ViewLayer
+		{
+			ViewRoot root = await self.GetRoot();
+			return root.GetLayer<T>();
 		}
 
 
