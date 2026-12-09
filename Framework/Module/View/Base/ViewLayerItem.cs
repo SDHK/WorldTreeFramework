@@ -10,7 +10,7 @@
 namespace WorldTree
 {
 	/// <summary>
-	/// 容器级 ViewWidget：能承载子级（层条目、其他 widget）
+	/// 容器级 ViewWidget：能承载子级视图
 	/// </summary>
 	public abstract class ViewContainer : View
 	{
@@ -26,18 +26,9 @@ namespace WorldTree
 	}
 
 	/// <summary>
-	/// 层条目：挂在层的 ViewBranch 上、持有槽位的视图
+	/// 界面：有自身表现的视图
 	/// </summary>
-	public abstract class ViewLayerItem : ViewObject
-		, ViewOf<ViewLayer>
-	{
-
-	}
-
-	/// <summary>
-	/// 界面：有自身表现的层条目
-	/// </summary>
-	public abstract class ViewForm : ViewLayerItem
+	public abstract class ViewForm : ViewObject
 	{
 
 	}

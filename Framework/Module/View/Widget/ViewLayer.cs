@@ -3,7 +3,7 @@ using System;
 namespace WorldTree
 {
 	/// <summary>
-	/// 视图层：子级页面管理器。页面按类型唯一，重复项交给列表容器，不放在这里。
+	/// 视图层：子级视图管理器。视图按类型唯一，重复项交给列表容器，不放在这里。
 	/// </summary>
 	public class ViewLayer : ViewContainer
 		, ViewOf<ViewRoot>
@@ -13,9 +13,9 @@ namespace WorldTree
 
 	{
 		/// <summary>
-		/// 层登记的页面。类型码 → 节点。关掉的页面也留在这里。
+		/// 层登记的视图。类型码 → 节点。关掉的视图也留在这里。
 		/// </summary>
-		public UnitDictionary<long, NodeRef<ViewLayerItem>> ViewDict;
+		public UnitDictionary<long, NodeRef<View>> ViewDict;
 
 		/// <summary>
 		/// 打开栈。从接受打开起占一个槽，直到变成 Close、壳卸掉才摘掉。
@@ -24,12 +24,12 @@ namespace WorldTree
 		public UnitList<NodeRef<View>> ViewOpenList;
 
 		/// <summary>
-		/// 打开栈上的页面数量，含正在加载和正在播动画的。
+		/// 打开栈上的视图数量，含正在加载和正在播动画的。
 		/// </summary>
 		public byte LayerCount => (byte)(ViewOpenList == null ? 0 : ViewOpenList.Count);
 
 		/// <summary>
-		/// 关闭层：先关闭层内视图，再关闭自身。子页面随 ViewBranch 回收。
+		/// 关闭层：先关闭层内视图，再关闭自身。子视图随 ViewBranch 回收。
 		/// </summary>
 		public override async TreeTask OnClose()
 		{
@@ -69,13 +69,13 @@ namespace WorldTree
 		}
 
 		/// <summary>
-		/// 按类型码取已登记的页面。节点已释放时摘掉这个键。
+		/// 按类型码取已登记的视图。节点已释放时摘掉这个键。
 		/// </summary>
-		private static bool TryGetPage(this ViewLayer self, long typeCode, out ViewLayerItem view)
+		private static bool TryGetView(this ViewLayer self, long typeCode, out View view)
 		{
 			view = null;
 			if (self.ViewDict == null) return false;
-			if (!self.ViewDict.TryGetValue(typeCode, out NodeRef<ViewLayerItem> nodeRef)) return false;
+			if (!self.ViewDict.TryGetValue(typeCode, out NodeRef<View> nodeRef)) return false;
 			if (nodeRef.IsNull)
 			{
 				self.ViewDict.Remove(typeCode);
@@ -87,35 +87,35 @@ namespace WorldTree
 		}
 
 		/// <summary>
-		/// 登记一个新页面：挂在字典里，此时尚未打开。
+		/// 登记一个新视图：挂在字典里，此时尚未打开。
 		/// </summary>
-		private static void Track(this ViewLayer self, ViewLayerItem view)
+		private static void Track(this ViewLayer self, View view)
 		{
 			view.Layer = 0;
 			self.ViewDict[view.Type] = new(view);
 		}
 
 		/// <summary>
-		/// 尝试添加视图:类型。已有同类型页面时返回 false，并把已有节点写到 view。
+		/// 尝试添加视图:类型。已有同类型视图时返回 false，并把已有节点写到 view。
 		/// </summary>
-		public static bool TryAddView(this ViewLayer self, Type type, out ViewLayerItem view)
+		public static bool TryAddView(this ViewLayer self, Type type, out View view)
 		{
 			long typeCode = self.TypeToCode(type);
-			if (self.TryGetPage(typeCode, out view)) return false;
+			if (self.TryGetView(typeCode, out view)) return false;
 			INode node = self.World.PoolGetNode(type);
 			NodeBranchHelper.AddNodeToTree(self, default(ViewBranch), node.Id, node);
-			view = (ViewLayerItem)node;
+			view = (View)node;
 			self.Track(view);
 			return true;
 		}
 
 		/// <summary>
-		/// 尝试添加视图。已有同类型页面时返回 false，并把已有节点写到 view。
+		/// 尝试添加视图。已有同类型视图时返回 false，并把已有节点写到 view。
 		/// </summary>
 		public static bool TryAddView<T>(this ViewLayer self, out T view)
-			where T : ViewLayerItem
+			where T : View
 		{
-			if (self.TryGetPage(self.TypeToCode<T>(), out ViewLayerItem item))
+			if (self.TryGetView(self.TypeToCode<T>(), out View item))
 			{
 				view = (T)item;
 				return false;
@@ -132,7 +132,7 @@ namespace WorldTree
 		{
 			await self.TreeTaskCompleted();
 			if (self?.ViewOpenList == null) return;
-			if (!self.TryGetPage(typeCode, out ViewLayerItem view)) return;
+			if (!self.TryGetView(typeCode, out View view)) return;
 
 			// 不在栈上才占槽。已经在栈上的，回来仍开着才置顶。新开的按压栈顺序，不因为先完成就抢到顶上。
 			bool stacked = self.FindOpenIndex(view) >= 0;
@@ -157,7 +157,7 @@ namespace WorldTree
 		/// <summary>
 		/// 打开视图 : 类型
 		/// </summary>
-		public static async TreeTask OpenView<T>(this ViewLayer self) where T : ViewLayerItem
+		public static async TreeTask OpenView<T>(this ViewLayer self) where T : View
 		{
 			await self.OpenView(self.TypeToCode<T>());
 		}
@@ -168,7 +168,7 @@ namespace WorldTree
 		public static async TreeTask CloseView(this ViewLayer self, long typeCode)
 		{
 			await self.TreeTaskCompleted();
-			if (!self.TryGetPage(typeCode, out ViewLayerItem view)) return;
+			if (!self.TryGetView(typeCode, out View view)) return;
 
 			try
 			{
@@ -204,7 +204,7 @@ namespace WorldTree
 		/// <summary>
 		/// 关闭视图
 		/// </summary>
-		public static async TreeTask CloseView<T>(this ViewLayer self) where T : ViewLayerItem
+		public static async TreeTask CloseView<T>(this ViewLayer self) where T : View
 		{
 			await self.CloseView(self.TypeToCode<T>());
 		}
@@ -215,7 +215,7 @@ namespace WorldTree
 		public static void SetTopView(this ViewLayer self, long typeCode)
 		{
 			if (self?.ViewOpenList == null || self.ViewOpenList.Count == 0) return;
-			if (!self.TryGetPage(typeCode, out ViewLayerItem view) || !view.IsOpen) return;
+			if (!self.TryGetView(typeCode, out View view) || !view.IsOpen) return;
 			int index = self.FindOpenIndex(view);
 			if (index < 0) return;
 
@@ -227,13 +227,13 @@ namespace WorldTree
 		/// <summary>
 		/// 设置视图到顶层
 		/// </summary>
-		public static void SetTopView<T>(this ViewLayer self) where T : ViewLayerItem => self.SetTopView(self.TypeToCode<T>());
+		public static void SetTopView<T>(this ViewLayer self) where T : View => self.SetTopView(self.TypeToCode<T>());
 
 		/// <summary>
 		/// 尝试获取顶层视图
 		/// </summary>
 		public static bool TryGetTopView<T>(this ViewLayer self, out T view)
-			where T : ViewLayerItem
+			where T : View
 		{
 			view = null;
 
@@ -274,7 +274,7 @@ namespace WorldTree
 		}
 
 		/// <summary>
-		/// 从打开栈摘掉，并重排剩余页面的槽位。节点本身不释放。
+		/// 从打开栈摘掉，并重排剩余视图的槽位。节点本身不释放。
 		/// </summary>
 		private static void RemoveOpen(this ViewLayer self, View view)
 		{
@@ -285,7 +285,7 @@ namespace WorldTree
 		}
 
 		/// <summary>
-		/// 把下标对应的页面移到打开栈末尾。末尾就是后打开的一侧。
+		/// 把下标对应的视图移到打开栈末尾。末尾就是后打开的一侧。
 		/// </summary>
 		private static void MoveToEnd(this ViewLayer self, int index)
 		{
