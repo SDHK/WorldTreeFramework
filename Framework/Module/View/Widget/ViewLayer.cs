@@ -3,10 +3,10 @@ using System;
 namespace WorldTree
 {
 	/// <summary>
-	/// 视图层：子级视图管理器。视图按类型唯一，重复项交给列表容器，不放在这里。
+	/// 页面内的子分层：只排这一页里的子视图。视图按类型唯一，重复项交给列表容器，不放在这里。
+	/// 全局结构层看 <see cref="ViewRootLayer"/>。
 	/// </summary>
 	public class ViewLayer : ViewContainer
-		, ViewOf<ViewRoot>
 		, ViewOf<View>
 		, AsRule<SubViewClose>
 		, AsRule<Awake>
@@ -19,7 +19,7 @@ namespace WorldTree
 
 		/// <summary>
 		/// 打开栈。从接受打开起占一个槽，直到变成 Close、壳卸掉才摘掉。
-		/// Load、OpenAnim、Open、CloseAnim 都在里面。加载被取消后会马上离开。顺序就是叠放顺序，下标加一是 <see cref="View.Layer"/>。
+		/// Load、OpenAnim、Open、CloseAnim 都在里面。加载被取消后会马上离开。顺序就是叠放顺序，下标就是 <see cref="View.Layer"/>，0 是第一个槽。
 		/// </summary>
 		public UnitList<NodeRef<View>> ViewOpenList;
 
@@ -138,9 +138,9 @@ namespace WorldTree
 			bool stacked = self.FindOpenIndex(view) >= 0;
 			if (!stacked)
 			{
-				if (self.ViewOpenList.Count == 15) throw new System.Exception("当前视图层级堆叠达到最大15，无法继续打开新视图!");
+				if (self.ViewOpenList.Count == 16) throw new System.Exception("当前视图层级堆叠达到最大16，无法继续打开新视图!");
 				self.ViewOpenList.Add(new(view));
-				view.Layer = (byte)self.ViewOpenList.Count;
+				view.Layer = (byte)(self.ViewOpenList.Count - 1);
 			}
 
 			try
@@ -256,7 +256,7 @@ namespace WorldTree
 		/// </summary>
 		private static int FindOpenIndex(this ViewLayer self, View view)
 		{
-			int index = view.Layer - 1;
+			int index = view.Layer;
 			if ((uint)index < (uint)self.ViewOpenList.Count && self.ViewOpenList[index].Value == view) return index;
 			for (int i = 0; i < self.ViewOpenList.Count; i++)
 			{
@@ -280,6 +280,7 @@ namespace WorldTree
 		{
 			int index = self.FindOpenIndex(view);
 			if (index >= 0) self.ViewOpenList.RemoveAt(index);
+			// 0 也是第一个槽。离开栈后再写回 0，节点已经不在打开栈里，不会显示。
 			view.Layer = 0;
 			self.Reindex();
 		}
@@ -306,7 +307,7 @@ namespace WorldTree
 				NodeRef<View> nodeRef = self.ViewOpenList[read];
 				if (nodeRef.IsNull || nodeRef.Value is not View view) continue;
 				if (write != read) self.ViewOpenList[write] = nodeRef;
-				view.Layer = (byte)(write + 1);
+				view.Layer = (byte)write;
 				write++;
 			}
 

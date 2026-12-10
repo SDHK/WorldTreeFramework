@@ -91,6 +91,7 @@ namespace WorldTree
 			get => base.Parent;
 			set
 			{
+				ViewManager previousManager = ViewManager;
 				base.Parent = value;
 
 				// 父级是管理器（只有根会遇到）就用它，父级是视图就拷贝，其余清空。层也要带上，写在提前返回之前。
@@ -101,14 +102,16 @@ namespace WorldTree
 				else
 					ViewManager = null;
 
-				// 层永远是排序域的根，不继承宿主的层
-				if (this is ViewLayer)
+				// 结构层顺着父级结构层排。挂上就注册到管理器。
+				if (this is ViewRootLayer rootLayer)
 				{
-					ParentLayer = null;
+					previousManager?.UnregisterLayer(rootLayer);
+					ViewManager?.RegisterLayer(rootLayer);
+					ParentLayer = value is ViewRootLayer parentRoot ? parentRoot : null;
 					return;
 				}
 
-				// 父是层容器：层条目/子视图直接挂在层下
+				// 父是层：视图直接挂在层下
 				if (value is ViewLayer parentLayer)
 				{
 					ParentLayer = parentLayer;
@@ -424,8 +427,12 @@ namespace WorldTree
 		/// </summary>
 		public override void OnCutSelf()
 		{
+			// 父级清空会再走一遍。管理器先清掉，这里从旧的注销。
+			ViewManager previousManager = ViewManager;
 			ParentLayer = null;
 			ViewManager = null;
+			if (this is ViewRootLayer rootLayer)
+				previousManager?.UnregisterLayer(rootLayer);
 			Layer = 0;
 			show = true;
 			ViewState = ViewState.Close;
