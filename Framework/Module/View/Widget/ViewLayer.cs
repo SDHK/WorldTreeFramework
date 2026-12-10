@@ -46,9 +46,9 @@ namespace WorldTree
 	public static partial class ViewLayerRule
 	{
 		/// <summary>
-		/// 层绑定的列表在 Awake 里分配
+		/// 层绑定的列表
 		/// </summary>
-		class Awake : AwakeRule<ViewLayer>
+		class Add : AddRule<ViewLayer>
 		{
 			protected override void Execute(ViewLayer self)
 			{

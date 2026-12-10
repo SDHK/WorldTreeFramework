@@ -102,8 +102,8 @@ namespace WorldTree
 		/// </summary>
 		public static async TreeTask AddToken(this TreeTask self, TreeTaskToken treeTaskToken)
 		{
-			var token = await self.Parent.TreeTaskTokenCatch();
-			token.Add(treeTaskToken);
+			var token = await self.TreeTaskTokenCatch();
+			token?.Add(treeTaskToken);
 			self.SetToken(treeTaskToken);
 			await self;
 		}
@@ -113,8 +113,8 @@ namespace WorldTree
 		/// </summary>
 		public static async TreeTask<T> AddToken<T>(this TreeTask<T> self, TreeTaskToken treeTaskToken)
 		{
-			var token = await self.Parent.TreeTaskTokenCatch();
-			token.Add(treeTaskToken);
+			var token = await self.TreeTaskTokenCatch();
+			token?.Add(treeTaskToken);
 			self.SetToken(treeTaskToken);
 			return await self;
 		}

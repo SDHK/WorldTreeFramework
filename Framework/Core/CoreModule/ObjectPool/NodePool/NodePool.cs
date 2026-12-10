@@ -1,4 +1,4 @@
-﻿/****************************************
+/****************************************
 
 * 作者： 闪电黑客
 * 日期： 2022/7/17 17:23
@@ -37,7 +37,7 @@ namespace WorldTree
 			node.InstanceId = 0;
 			node.IsSerialize = false;
 			node.IsActive = false;
-			node.IsDisposed = false;
+			// 入池后保持已释放，取出时再清掉。这里清掉的话，第二次回收挡不住。
 			base.Recycle(obj);
 		}
 

@@ -1,7 +1,7 @@
 namespace WorldTree
 {
 	/// <summary>
-	/// 打开
+	/// 打开。壳和字段已经挂上，动画还没播。
 	/// </summary>
 	public interface Open : ISendRule { }
 

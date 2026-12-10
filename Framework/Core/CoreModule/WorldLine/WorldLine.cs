@@ -124,9 +124,11 @@ namespace WorldTree
 			// 主世界生成
 			WorldContext.Post(() =>
 			{
-				NodeBranchHelper.AddNode(this, default(FieldBranch), -1, worldType, out _);
+				this.MainWorld = (World)this.World.PoolGetNode(worldType);
+				NodeBranchHelper.AddNodeToTree(this, default(FieldBranch), -1, this.MainWorld);
 			});
 		}
+
 
 		#region 释放
 

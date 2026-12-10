@@ -214,6 +214,7 @@ namespace WorldTree
 		public virtual async TreeTask OnOpen()
 		{
 			await this.TreeTaskCompleted();
+
 			if (IsOpen)
 			{
 				// CloseAnim 中重新打开：不加载，不重建组件。正在播的那段看到取消后改播打开动画。
@@ -230,16 +231,14 @@ namespace WorldTree
 			try
 			{
 				TreeTask task = NodeRuleHelper.SendRuleAsync(this, default(ViewDrawOpen));
-				task.SetToken(token);
-				await task;
+				await task.AddToken(token);
 
 				// 只认这一次的令牌。后面可能已经又打开了，不要改它的状态。
 				if (token == null || token.IsDisposed || token.State == TokenState.Cancel) return;
 
 				// 壳已经接上。字段组件先挂上，再交给 Open。
 				task = NodeRuleHelper.SendRuleAsync(this, default(ViewFieldOpen));
-				task.SetToken(token);
-				await task;
+				await task.AddToken(token);
 
 				if (token == null || token.IsDisposed || token.State == TokenState.Cancel) return;
 
@@ -314,8 +313,7 @@ namespace WorldTree
 						TreeTask task = playing == ViewState.OpenAnim
 							? NodeRuleHelper.SendRuleAsync(this, default(ViewOpenAnim))
 							: NodeRuleHelper.SendRuleAsync(this, default(ViewCloseAnim));
-						task.SetToken(token);
-						await task;
+						await task.AddToken(token);
 					}
 					finally
 					{
@@ -454,7 +452,7 @@ namespace WorldTree
 		/// <summary>
 		/// 没有传入名字时写成类名。Awake 已写入的不覆盖。
 		/// </summary>
-		class Add : AddRule<View>
+		class Awake : AwakeRule<View>
 		{
 			protected override void Execute(View self)
 			{
@@ -466,7 +464,7 @@ namespace WorldTree
 		/// 控件添加时传入的名字。空字符串忽略，留给 Add 写成类名。
 		/// 子类若另写 Awake&lt;string&gt;，这条不会执行，需要自己赋值。
 		/// </summary>
-		class Awake : AwakeRule<View, string>
+		class AwakeString : AwakeRule<View, string>
 		{
 			protected override void Execute(View self, string name)
 			{
