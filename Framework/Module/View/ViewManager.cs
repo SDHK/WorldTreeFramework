@@ -19,6 +19,7 @@ namespace WorldTree
 		, AsChildBranch
 		, AsViewBranch
 		, AsRule<Awake>
+		, AsRule<IRootLayerOf>
 	{
 		/// <summary>
 		/// 视图根（懒建）

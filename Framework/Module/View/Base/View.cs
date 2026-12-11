@@ -138,7 +138,7 @@ namespace WorldTree
 		public byte Layer;
 
 		/// <summary>
-		/// 顶层层数 
+		/// 顶层层数
 		/// </summary>
 		public byte LayerTop => (ParentLayer == null) ? (byte)0 : (byte)(ParentLayer.LayerCount);
 
