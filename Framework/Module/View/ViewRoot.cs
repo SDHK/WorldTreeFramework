@@ -61,7 +61,7 @@ namespace WorldTree
 			ViewManager manager = self.ViewManager;
 			if (manager == null) throw new Exception("ViewRoot 不在 ViewManager 下");
 			long typeCode = self.TypeToCode<T>();
-			if (ViewManagerRule.TryGetLayer(manager, typeCode, out ViewLayer existing)) return (T)existing;
+			if (manager.TryGetLayer(typeCode, out ViewLayer existing)) return (T)existing;
 
 			byte order = NextRootOrder(self);
 			self.AddView(out T layer);
